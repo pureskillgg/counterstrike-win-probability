@@ -193,7 +193,12 @@ def death_credit(rnd):
     """The round's credit from its deaths: {player: points}."""
     credit = defaultdict(float)
     dead = set()
-    last_death = {rnd.sides[death.victim]: death.tick for death in rnd.deaths}
+    last_death = {
+        side: max(
+            (d.tick for d in rnd.deaths if rnd.sides[d.victim] == side), default=None
+        )
+        for side in SIDES
+    }
     kills = []
     for tick in sorted({death.tick for death in rnd.deaths}):
         group = [death for death in rnd.deaths if death.tick == tick]
@@ -259,6 +264,8 @@ def save_credit(save):
     credit = defaultdict(float)
     points = max(save.p_with - save.p_without, 0.0) * POINTS
     total = sum(save.carried.values())
+    if total <= 0 or not save.payers:
+        return {}  # nothing carried, or nobody to pay for it
     for player, value in save.carried.items():
         credit[player] += points * value / total
     for player in save.payers:
@@ -279,5 +286,6 @@ def rate_round(rnd, save=None):
 
 
 def match_rating(round_ratings):
-    """A player's match rating: the average of their round ratings."""
-    return sum(round_ratings) / len(round_ratings)
+    """A player's match rating: the average of their round ratings (0 with
+    no rounds)."""
+    return sum(round_ratings) / len(round_ratings) if round_ratings else 0.0

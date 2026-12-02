@@ -95,7 +95,7 @@ def full_round():
         0.50,
         {
             2000: 0.33,  # t1 kills ct1: 4 CT against 5 T
-            2100: 0.47,  # ct2 kills t1, two seconds later: 4 against 4
+            2128: 0.47,  # ct2 kills t1, two seconds later: 4 against 4
             5000: 0.30,  # the bomb is planted (no event, no credit)
             6000: 0.18,  # t2 kills ct2
             6500: 0.10,  # t2 kills ct3: 2 CT against 4 T
@@ -111,14 +111,14 @@ def full_round():
         winner=T,
         deaths=[
             Death(2000, "ct1", "t1"),
-            Death(2100, "t1", "ct2"),
+            Death(2128, "t1", "ct2"),
             Death(6000, "ct2", "t2"),
             Death(6500, "ct3", "t2"),
         ],
         damages=[
             Damage(1990, "t1", "ct1", 100),
-            Damage(2050, "ct1", "t1", 40),  # ct1 hurt t1 before dying
-            Damage(2100, "ct2", "t1", 60),
+            Damage(1995, "ct1", "t1", 40),  # ct1 hurt t1 before dying
+            Damage(2128, "ct2", "t1", 60),
             Damage(5990, "t3", "ct2", 30),
             Damage(6000, "t2", "ct2", 70),
             Damage(6500, "t2", "ct3", 100),

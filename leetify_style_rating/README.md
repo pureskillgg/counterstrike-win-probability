@@ -154,7 +154,7 @@ From `example.py`. The Ts win a post-plant round with four alive against two. `P
 | --- | --- | --- | --- | --- |
 | 1000 | Freeze time ends | 0.50 | | |
 | 2000 | t1 kills ct1 alone | 0.33 | T +17 | t1 +17.00, ct1 -17.00 |
-| 2100 | ct2 kills t1. ct1 had done 40 of the damage, and t1 had killed ct1 two seconds before | 0.47 | CT +14 | ct2 +8.73 (kill, 60 damage), ct1 +5.27 (40 damage, traded death), t1 -14.00 |
+| 2128 | ct2 kills t1. ct1 had done 40 of the damage, and t1 had killed ct1 two seconds before | 0.47 | CT +14 | ct2 +8.73 (kill, 60 damage), ct1 +5.27 (40 damage, traded death), t1 -14.00 |
 | 5000 | Bomb planted | 0.30 | none | No event |
 | 6000 | t2 kills ct2 after t3 did 30 damage | 0.18 | T +12 | t2 +10.34, t3 +1.66, ct2 -12.00 |
 | 6500 | t2 kills ct3, blinded by t4's flash | 0.10 | T +8 | t2 +6.50, t4 +1.50, ct3 -8.00 |
