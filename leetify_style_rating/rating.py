@@ -67,7 +67,7 @@ class Round:
     freeze_end: int
     end: int
     winner: Optional[str]
-    deaths: list = field(default_factory=list)  # as counted_deaths gives them
+    deaths: list = field(default_factory=list)  # every death; counted() filters
     damages: list = field(default_factory=list)
     blinds: list = field(default_factory=list)
     # player -> the last tick they were seen in the round, for players who
@@ -86,9 +86,13 @@ class Round:
             if on == side and player not in dead and self.present(player, tick)
         ]
 
+    def counted(self):
+        """The deaths that count (counted_deaths), in tick order."""
+        return counted_deaths(self, self.deaths)
+
     def survivors(self, side):
         """The side's players alive at the round's end."""
-        return self.living(side, self.end, {death.victim for death in self.deaths})
+        return self.living(side, self.end, {death.victim for death in self.counted()})
 
 
 @dataclass
@@ -191,17 +195,16 @@ def kill_shares(rnd, death, kills):
 
 def death_credit(rnd):
     """The round's credit from its deaths: {player: points}."""
+    deaths = rnd.counted()
     credit = defaultdict(float)
     dead = set()
     last_death = {
-        side: max(
-            (d.tick for d in rnd.deaths if rnd.sides[d.victim] == side), default=None
-        )
+        side: max((d.tick for d in deaths if rnd.sides[d.victim] == side), default=None)
         for side in SIDES
     }
     kills = []
-    for tick in sorted({death.tick for death in rnd.deaths}):
-        group = [death for death in rnd.deaths if death.tick == tick]
+    for tick in sorted({death.tick for death in deaths}):
+        group = [death for death in deaths if death.tick == tick]
         before, after = rnd.p_ct(tick - 1), rnd.p_ct(tick)
         dead.update(death.victim for death in group)
         for side in SIDES:
@@ -241,6 +244,7 @@ def death_credit(rnd):
 
 def end_credit(rnd):
     """The round's credit for ending with players alive on both sides."""
+    deaths = rnd.counted()
     credit = defaultdict(float)
     if rnd.winner not in SIDES:
         return {}
@@ -249,7 +253,7 @@ def end_credit(rnd):
         return {}
     # what the winners still lacked right after the last death (at the end of
     # the freeze time when nobody died)
-    since = max((death.tick for death in rnd.deaths), default=rnd.freeze_end)
+    since = max((death.tick for death in deaths), default=rnd.freeze_end)
     left = 1.0 - for_side(rnd.p_ct(since), rnd.winner)
     points = max(left, 0.0) * POINTS
     for player in winners:

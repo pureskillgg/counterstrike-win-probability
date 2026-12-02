@@ -95,7 +95,7 @@ A save is a round whose losing side has survivors, with at least one winner aliv
 
    Taken out of the team's totals: the equipment value, the armor (the count and the points), helmets, defuse kits, the primary weapon (the player then counts as having none), and the grenades by type. Nothing else changes. A value below 0 is set to 0.
 
-   Armor the saver replaced during the freeze time was not saved: it stays in, and its price ($650, or $1,000 with a helmet) comes off the value carried.
+   A vest the saver replaced during the freeze time was not saved: the armor stays in, and the vest's $650 comes off the value carried. A helmet carried with it still counts as saved.
 3. **Who gains.** The savers share the value in proportion to what each carried.
 4. **Who pays.** The winners' survivors of the round of the save, equally, for letting them leave.
 
@@ -131,7 +131,7 @@ Leetify's articles leave these open, or describe something our model changes. Ea
 | A death on the round's last tick | Not covered. | Counts only when it ends the victim's side. Otherwise the player is a survivor. |
 | Kills after the round is decided | Not covered. | Worth 0: the probability is already the outcome. |
 | End-of-round shares for players who died during a retake | A "relevance factor" in 2022; survivors only in the current text. | Survivors only. |
-| The value of a save | The next round's starting win probability with and without the saved gear. How "without" is built is not given. | The model's inputs at the end of the next freeze time, with the carried gear removed and nothing bought in its place. Armor the saver replaced in the freeze time stays in. |
+| The value of a save | The next round's starting win probability with and without the saved gear. How "without" is built is not given. | The model's inputs at the end of the next freeze time, with the carried gear removed and nothing bought in its place. A vest the saver replaced in the freeze time stays in. |
 | Cap on a save's reward | In 2022, no more than the previous end-of-round reward. Not restated since. | No cap. |
 | Which round a save belongs to | The reward is described as given at the start of the next round; the penalty is shown on the round of the save. | Both on the round of the save. |
 | A save with no winner left alive | Not covered. | No save is counted, so the round still adds up to zero. |

@@ -190,9 +190,9 @@ def edges():
 
     # The bomb goes off on the end tick and takes ct1; the other CTs live. The
     # death is not counted, so ct1 shares the end of the round as a survivor.
-    rnd = Round(SIDES, steps(0.3, {}, 0.0, end), 1000, end, T)
-    rnd.deaths = counted_deaths(rnd, [Death(end, "ct1")])
-    assert rnd.deaths == []
+    blast = [Death(end, "ct1")]
+    rnd = Round(SIDES, steps(0.3, {}, 0.0, end), 1000, end, T, deaths=blast)
+    assert counted_deaths(rnd, blast) == [] and "ct1" in rnd.survivors(CT)
     close(rate_round(rnd), {**{p: -6.0 for p in CTS}, **{p: 6.0 for p in TS}})
     print("edge rules hold: a side ended by a leaver, and a death on the end tick")
 
