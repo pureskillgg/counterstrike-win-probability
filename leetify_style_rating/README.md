@@ -1,6 +1,6 @@
 # A Leetify-style rating on this repository's round win probability
 
-PureSkill.gg's match scoreboard shows a **Rating** for every player: how much the player changed their team's chance of winning a round, in percentage points, averaged over the rounds they played. A rating of +3.00 means the player's actions added three points of round win probability per round. Zero means no net effect.
+PureSkill.gg's match scoreboard shows a rating for every player, in a column headed **Leetify Rating**: how much the player changed their team's chance of winning a round, in percentage points, averaged over the rounds they played. A rating of +3.00 means the player's actions added three points of round win probability per round. Zero means no net effect.
 
 The idea and the credit rules are [Leetify's](https://leetify.com/blog/leetify-rating-explained/). The win probability is ours: the round model in this repository. This folder describes the calculation in full, with every assumption we made where Leetify's description stops.
 
@@ -22,7 +22,7 @@ From these we took the three kinds of event that hand out rating (kills, rounds 
 
 We did not take Leetify's win probability. Theirs is a set of win-rate tables from professional matches, looked up by each team's economy group, the players alive, and which side died last. Only a few cells of those tables are published. Ours is the model this repository is about (`models/winprob_v6_drop_heavy`), which reads 57 inputs on every tick: the players alive, health, armor, weapons, grenades, equipment value, the bomb, the clock, and the map.
 
-**So the number is not Leetify Rating and will not match it.** We made no attempt to reproduce their values. See [How this differs from Leetify Rating](#how-this-differs-from-leetify-rating).
+**So the number will not match the Leetify Rating on Leetify's own site.** The column carries their name because the rating and its rules are theirs; the values come from our model. We made no attempt to reproduce their values. See [How this differs from Leetify Rating](#how-this-differs-from-leetify-rating).
 
 ## The calculation
 
