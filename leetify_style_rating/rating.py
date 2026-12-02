@@ -8,7 +8,7 @@ directly; a change to a rule there is made here too.
 
 The caller supplies the win probability: `p_ct(tick)` is P(CT wins the
 round) at a tick, and must give the round's outcome (1.0 or 0.0) from the
-round's end tick on.
+round's end tick on. Every player an event names must be in `Round.sides`.
 """
 
 from collections import defaultdict
@@ -24,6 +24,7 @@ WEIGHTS = {"kill": 0.35, "damage": 0.30, "traded": 0.20, "flash": 0.15}
 TICKS_PER_SECOND = 64
 TRADE_TICKS = 5 * TICKS_PER_SECOND  # a kill trades a death up to 5 seconds old
 BLIND_SECONDS_MIN = 1.05  # a shorter flash is no flash assist
+PRESENT_TICKS = TICKS_PER_SECOND  # a player unseen for longer has left the game
 POINTS = 100.0  # a probability change of 0.01 is one point
 
 
@@ -64,16 +65,30 @@ class Round:
     sides: dict  # player -> CT or T
     p_ct: Callable[[int], float]
     freeze_end: int
+    end: int
     winner: Optional[str]
-    deaths: list = field(
-        default_factory=list
-    )  # each player's first death, up to the end
+    deaths: list = field(default_factory=list)  # as counted_deaths gives them
     damages: list = field(default_factory=list)
     blinds: list = field(default_factory=list)
+    # player -> the last tick they were seen in the round, for players who
+    # left the game without dying; a player not listed was there to the end
+    left: dict = field(default_factory=dict)
+
+    def present(self, player, tick):
+        """Whether the player is still in the game at the tick."""
+        return self.left.get(player, self.end) >= min(tick, self.end) - PRESENT_TICKS
+
+    def living(self, side, tick, dead):
+        """The side's players in the game at the tick and not among the dead."""
+        return [
+            player
+            for player, on in self.sides.items()
+            if on == side and player not in dead and self.present(player, tick)
+        ]
 
     def survivors(self, side):
-        dead = {death.victim for death in self.deaths}
-        return [p for p, s in self.sides.items() if s == side and p not in dead]
+        """The side's players alive at the round's end."""
+        return self.living(side, self.end, {death.victim for death in self.deaths})
 
 
 @dataclass
@@ -87,6 +102,32 @@ class Save:
     payers: list  # the winners' survivors
     p_with: float
     p_without: float
+
+
+def counted_deaths(rnd, deaths):
+    """The deaths that count: each player's first death in the round, up to
+    the round's end tick.
+
+    A death on the end tick itself counts only when it leaves its side with
+    nobody alive (the kill that ends the round). When the side still has
+    someone, the round was decided another way on that tick, and the player
+    counts as alive at its end, as a player the bomb kills does.
+    """
+    seen, counted = set(), []
+    for death in sorted(deaths, key=lambda death: (death.tick, death.victim)):
+        if death.tick > rnd.end or death.victim in seen:
+            continue
+        seen.add(death.victim)
+        counted.append(death)
+    for side in SIDES:
+        dead = {d.victim for d in counted if rnd.sides[d.victim] == side}
+        if rnd.living(side, rnd.end, dead):
+            counted = [
+                d
+                for d in counted
+                if not (d.tick == rnd.end and rnd.sides[d.victim] == side)
+            ]
+    return counted
 
 
 def kill_shares(rnd, death, kills):
@@ -151,21 +192,20 @@ def kill_shares(rnd, death, kills):
 def death_credit(rnd):
     """The round's credit from its deaths: {player: points}."""
     credit = defaultdict(float)
-    alive = {side: {p for p, s in rnd.sides.items() if s == side} for side in SIDES}
+    dead = set()
     last_death = {rnd.sides[death.victim]: death.tick for death in rnd.deaths}
     kills = []
     for tick in sorted({death.tick for death in rnd.deaths}):
         group = [death for death in rnd.deaths if death.tick == tick]
         before, after = rnd.p_ct(tick - 1), rnd.p_ct(tick)
-        for death in group:
-            alive[rnd.sides[death.victim]].discard(death.victim)
+        dead.update(death.victim for death in group)
         for side in SIDES:
             victims = [death for death in group if rnd.sides[death.victim] == side]
             if not victims:
                 continue
             enemy = other(side)
             swing = for_side(after, enemy) - for_side(before, enemy)
-            if not alive[side] and last_death[side] == tick:
+            if not rnd.living(side, tick, dead) and last_death[side] == tick:
                 # The side is gone. That wins the other side the round, even
                 # with a bomb still to defuse; and when the round goes to the
                 # side that died (the bomb), the last death cost it nothing.
@@ -181,9 +221,8 @@ def death_credit(rnd):
                 if not shares:
                     # nobody on the other side had a hand in it: its living
                     # players share it equally
-                    shares = {
-                        player: 1.0 / len(alive[enemy]) for player in alive[enemy]
-                    }
+                    living = rnd.living(enemy, tick, dead)
+                    shares = {player: 1.0 / len(living) for player in living}
                 if not shares:
                     continue
                 credit[death.victim] -= points

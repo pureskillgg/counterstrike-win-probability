@@ -35,7 +35,9 @@ A side's probability is `P` for CT and `1 - P` for T.
 
 ### 1. Deaths
 
-Each player's first death in a round counts, if it happens at or before the round's end tick.
+Each player's first death in a round counts, if it happens at or before the round's end tick. A death on the end tick itself counts only when it leaves the victim's side with nobody alive. Otherwise the round was decided another way on that tick (the bomb, a defuse, or the clock), and the player counts as alive at the round's end.
+
+A player who left the game without dying stops counting one second after they were last seen: from then on they cannot keep a side alive, share a reward, or survive the round.
 
 **The change.** For a death at tick `t`, the change is the other side's gain on that tick:
 
@@ -76,7 +78,7 @@ remaining = 1 - P_winner(t_last)
 
 `t_last` is the tick of the round's last death, or the end of the freeze time when nobody died. The winners' survivors share `remaining` equally. It is taken equally from the losers' survivors.
 
-A survivor is a player with no death at or before the round's end tick who was still in the game in the round's last second. A player killed by the bomb after the round is decided is a survivor.
+A survivor is a player with no counted death who was still in the game in the round's last second. A player killed by the bomb after the round is decided is a survivor.
 
 When either side has no survivor, nothing is handed out here: the last kill already took the round to its outcome.
 
@@ -84,7 +86,7 @@ When either side has no survivor, nothing is handed out here: the last kill alre
 
 A save is a round whose losing side has survivors, with at least one winner alive, followed by another round.
 
-1. **What was carried.** For each surviving loser, the value of their equipment on the first tick of the next round, less $200 for the default pistol every player starts with. A survivor who carried nothing more is not a saver. After a side switch the game resets everyone's equipment, so no save is counted there.
+1. **What was carried.** For each surviving loser, the value of their equipment on the first tick of the next round, less $200 for the default pistol every player starts with. A survivor who carried nothing more is not a saver, and neither is one who has left by the end of the freeze time. After a side switch the game resets everyone's equipment, so no save is counted there.
 2. **What it was worth.** The savers' team's win probability at the end of the next round's freeze time, minus the same thing with the carried gear taken out of the model's inputs:
 
    ```
@@ -92,6 +94,8 @@ A save is a round whose losing side has survivors, with at least one winner aliv
    ```
 
    Taken out of the team's totals: the equipment value, the armor (the count and the points), helmets, defuse kits, the primary weapon (the player then counts as having none), and the grenades by type. Nothing else changes. A value below 0 is set to 0.
+
+   Armor the saver replaced during the freeze time was not saved: it stays in, and its price ($650, or $1,000 with a helmet) comes off the value carried.
 3. **Who gains.** The savers share the value in proportion to what each carried.
 4. **Who pays.** The winners' survivors of the round of the save, equally, for letting them leave.
 
@@ -103,7 +107,7 @@ Both sides of a save are booked to the round the save happened in.
 - A player's **match rating** is the average of their round ratings over the rounds they were on a side.
 - The scoreboard shows the average over the rounds up to the one on screen, with a sign and two decimals: `+2.15`.
 
-Every event gives out exactly what it takes, so the ratings of a round add up to zero across its players.
+Every event gives out exactly what it takes, so the ratings of a round add up to zero across its players. Each rating is rounded to two decimals, so the published values can miss zero by a few hundredths.
 
 ## Assumptions
 
@@ -123,9 +127,11 @@ Leetify's articles leave these open, or describe something our model changes. Ea
 | The last T dying after the plant | Since February 2026, not punished when the bomb then wins the round. Details not given. | The change of that death is 0 for everyone. |
 | A kill the probability counts against the killer | Cannot happen in their tables. | Can happen in a model, rarely. The change is set to 0. |
 | Team kills, falls, the bomb, disconnects | Not covered. | The victim pays; the other side's damage dealers and flash assister share, or its living players when there are none. |
+| A player who leaves mid-round | Not covered. | Stops counting as alive one second after they were last seen. |
+| A death on the round's last tick | Not covered. | Counts only when it ends the victim's side. Otherwise the player is a survivor. |
 | Kills after the round is decided | Not covered. | Worth 0: the probability is already the outcome. |
 | End-of-round shares for players who died during a retake | A "relevance factor" in 2022; survivors only in the current text. | Survivors only. |
-| The value of a save | The next round's starting win probability with and without the saved gear. How "without" is built is not given. | The model's inputs at the end of the next freeze time, with the carried gear removed and nothing bought in its place. |
+| The value of a save | The next round's starting win probability with and without the saved gear. How "without" is built is not given. | The model's inputs at the end of the next freeze time, with the carried gear removed and nothing bought in its place. Armor the saver replaced in the freeze time stays in. |
 | Cap on a save's reward | In 2022, no more than the previous end-of-round reward. Not restated since. | No cap. |
 | Which round a save belongs to | The reward is described as given at the start of the next round; the penalty is shown on the round of the save. | Both on the round of the save. |
 | A save with no winner left alive | Not covered. | No save is counted, so the round still adds up to zero. |
@@ -138,7 +144,7 @@ Leetify's articles leave these open, or describe something our model changes. Ea
 - **A wider spread.** On 36 five-a-side matches from our regression set (722 rounds), a player's match rating had a standard deviation of 5.4 points. About one player-match in six was above +5 and one in six below -5. Leetify's published benchmarks for their rating do not apply to this one.
 - **Not validated against Leetify.** Nothing here was compared with ratings from Leetify's site.
 
-What the three kinds of event contribute, as the average size (ignoring sign) per player per round in those 36 matches: deaths 12.2 points, round endings 0.17, and saves 0.09. A save was worth 8.3 points at the median over 41 saves, and a round ending with both sides alive 3.6 points at the median over 55 such rounds (both counts include 14 two-against-two matches).
+What the three kinds of event contribute, as the average size (ignoring sign) per player per round in those 36 matches: deaths 12.2 points, round endings 0.17, and saves 0.08. A save was worth 8.1 points at the median over 41 saves, and a round ending with both sides alive 3.2 points at the median over 55 such rounds (both counts include 14 two-against-two matches).
 
 ## A worked round
 

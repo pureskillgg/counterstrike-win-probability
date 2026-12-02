@@ -1,11 +1,23 @@
 """Worked rounds for the Leetify-style rating. Run: python example.py
 
 The first block reproduces the kill splits Leetify's explainer prints, the
-second rates one made-up round from start to finish, and the third rates a
-save. Every result is checked, so the file doubles as a test.
+second rates one made-up round from start to finish, the third rates a save,
+and the fourth shows the two edge rules. Every result is checked, so the file
+doubles as a test.
 """
 
-from rating import CT, T, Blind, Damage, Death, Round, Save, kill_shares, rate_round
+from rating import (
+    CT,
+    T,
+    Blind,
+    Damage,
+    Death,
+    Round,
+    Save,
+    counted_deaths,
+    kill_shares,
+    rate_round,
+)
 
 CTS = ["ct1", "ct2", "ct3", "ct4", "ct5"]
 TS = ["t1", "t2", "t3", "t4", "t5"]
@@ -38,7 +50,9 @@ def splits():
     flat = steps(0.5, {}, 1.0, 9999)
 
     def shares(damages=(), blinds=(), kills=()):
-        rnd = Round(SIDES, flat, 0, CT, damages=list(damages), blinds=list(blinds))
+        rnd = Round(
+            SIDES, flat, 0, 9999, CT, damages=list(damages), blinds=list(blinds)
+        )
         return kill_shares(rnd, Death(1500, "t1", "ct1"), list(kills))
 
     # 1. A kill made alone.
@@ -93,6 +107,7 @@ def full_round():
         SIDES,
         p_ct,
         freeze_end=1000,
+        end=end,
         winner=T,
         deaths=[
             Death(2000, "ct1", "t1"),
@@ -140,7 +155,7 @@ def full_round():
 def save():
     """ct4 and ct5 saved; their gear lifts their next round from 30% to 40%."""
     credit = rate_round(
-        Round(SIDES, steps(0.5, {}, 0.5, 9999), 0, None),
+        Round(SIDES, steps(0.5, {}, 0.5, 9999), 0, 9999, None),
         Save(
             carried={"ct4": 6000, "ct5": 4000},
             payers=["t2", "t3", "t4", "t5"],
@@ -155,8 +170,36 @@ def save():
     print("the save: ct4 +6.00, ct5 +4.00, each of the four Ts alive -2.50")
 
 
+def edges():
+    """A player who left, and a death on the round's last tick."""
+    end = 5000
+    # t5 left the game early. CT kills the other four; the model moves 0.90 to
+    # 0.95 on the last kill, but the side is gone, so it runs to the outcome.
+    kills = [Death(1100 + 100 * i, t, "ct1") for i, t in enumerate(TS[:4])]
+    rnd = Round(
+        SIDES,
+        steps(0.5, {1300: 0.90, 1400: 0.95}, 1.0, end),
+        1000,
+        end,
+        CT,
+        deaths=kills,
+        left={"t5": 1050},
+    )
+    rating = rate_round(rnd)
+    assert abs(rating["t4"] + 10.0) < 1e-9 and rnd.survivors(T) == []
+
+    # The bomb goes off on the end tick and takes ct1; the other CTs live. The
+    # death is not counted, so ct1 shares the end of the round as a survivor.
+    rnd = Round(SIDES, steps(0.3, {}, 0.0, end), 1000, end, T)
+    rnd.deaths = counted_deaths(rnd, [Death(end, "ct1")])
+    assert rnd.deaths == []
+    close(rate_round(rnd), {**{p: -6.0 for p in CTS}, **{p: 6.0 for p in TS}})
+    print("edge rules hold: a side ended by a leaver, and a death on the end tick")
+
+
 if __name__ == "__main__":
     splits()
     print("the round:")
     full_round()
     save()
+    edges()
